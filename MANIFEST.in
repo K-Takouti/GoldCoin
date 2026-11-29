@@ -1,0 +1,17 @@
+include uv.lock
+recursive-include packaging *.spec *.iss
+include README.md
+include LICENSE
+include AUTHORS.md
+include THIRD_PARTY_NOTICES.md
+recursive-include scripts *.py *.cmd
+recursive-include tests *.py
+recursive-include extensions *.py *.toml *.svg
+recursive-include extensions LICENSE AUTHORS.md THIRD_PARTY_NOTICES.md README.md
+recursive-exclude extensions *.egg-info/*
+prune extensions/gaussian_fit/build
+prune extensions/baseline_correction/build
+prune extensions/fourier_transform/build
+recursive-include extension_template *.py *.toml *.svg
+recursive-include extension_template LICENSE AUTHORS.md THIRD_PARTY_NOTICES.md
+prune extension_template/build

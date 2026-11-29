@@ -1,0 +1,18 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "goldcoin-example"
+version = "0.1.0"
+authors = [{name = "Kerim Takouti"}]
+license = "GPL-3.0-only"
+license-files = ["LICENSE", "AUTHORS.md", "THIRD_PARTY_NOTICES.md"]
+requires-python = ">=3.13,<3.14"
+dependencies = ["goldcoin==0.1.0a1", "numpy>=2.5.2,<3", "PyQt6>=6.11.0,<7"]
+
+[project.entry-points."goldcoin.extensions"]
+selection_summary = "goldcoin_example:extension"
+
+[tool.setuptools.package-data]
+goldcoin_example = ["*.svg"]

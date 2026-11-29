@@ -1,0 +1,126 @@
+from PyQt6.QtCore import QEvent, QTimer, Qt, pyqtSignal
+from PyQt6.QtWidgets import (
+    QComboBox, QFormLayout, QHBoxLayout, QLabel, QLineEdit, QListWidget,
+    QPushButton, QScrollArea, QTabWidget, QVBoxLayout, QWidget,
+)
+from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+from matplotlib.figure import Figure
+
+
+class BaselinePanel(QWidget):
+    appearance_changed = pyqtSignal()
+
+    def __init__(self):
+        super().__init__()
+        layout = QVBoxLayout(self)
+        layout.setContentsMargins(6, 0, 6, 6)
+        title = QLabel("Baseline correction")
+        title.setObjectName("menu_title")
+        title.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        title.setMinimumHeight(39)
+        layout.addWidget(title)
+        self.tabs = QTabWidget()
+        layout.addWidget(self.tabs)
+        body = self._tab("Correction setup")
+        self.source = QComboBox()
+        self.source.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.source.setMinimumContentsLength(15)
+        self.use_selection = QPushButton("Use plot selection")
+        body.addWidget(QLabel("Source curve"))
+        body.addWidget(self.source)
+        body.addWidget(self.use_selection)
+        instructions = QLabel("Mark regions that contain background, excluding peaks. A straight line is fitted to all finite samples in these regions.")
+        instructions.setWordWrap(True)
+        body.addWidget(instructions)
+        self.choose_region = QPushButton("Choose region on figure")
+        self.choose_region.setCheckable(True)
+        body.addWidget(self.choose_region)
+        form = QFormLayout()
+        form.setRowWrapPolicy(QFormLayout.RowWrapPolicy.WrapLongRows)
+        self.lower = QLineEdit()
+        self.upper = QLineEdit()
+        self.lower.setPlaceholderText("Minimum x")
+        self.upper.setPlaceholderText("Maximum x")
+        form.addRow("Range start", self.lower)
+        form.addRow("Range end", self.upper)
+        body.addLayout(form)
+        self.add_region = QPushButton("Add region")
+        body.addWidget(self.add_region)
+        self.regions = QListWidget()
+        self.regions.setMaximumHeight(110)
+        body.addWidget(self.regions)
+        row = QHBoxLayout()
+        self.remove_region = QPushButton("Remove region")
+        self.clear_regions = QPushButton("Clear regions")
+        row.addWidget(self.remove_region)
+        row.addWidget(self.clear_regions)
+        body.addLayout(row)
+        body.addStretch()
+        body = self._tab("Results")
+        body.addWidget(QLabel("Saved corrections"))
+        self.history = QComboBox()
+        self.history.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.history.setMinimumContentsLength(15)
+        body.addWidget(self.history)
+        self.delete = QPushButton("Delete selected correction")
+        body.addWidget(self.delete)
+        preview_label = QLabel("Preview · current source and regions")
+        preview_label.setWordWrap(True)
+        body.addWidget(preview_label)
+        self.preview = FigureCanvasQTAgg(Figure(figsize=(4, 2.5), layout="constrained"))
+        self.preview.setMinimumHeight(220)
+        self.preview.setMinimumWidth(200)
+        self.axes = self.preview.figure.add_subplot()
+        body.addWidget(self.preview)
+        self.status = QLabel()
+        self.status.setWordWrap(True)
+        self.status.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        self.create = QPushButton("Create corrected curve")
+        layout.addWidget(self.create)
+        self.update = QPushButton("Update selected correction")
+        layout.addWidget(self.update)
+        layout.addWidget(self.status)
+        note = QLabel("The source is preserved. Saved curves change only when you click Update. The preview uses the current source and regions.")
+        note.setWordWrap(True)
+        body.addWidget(note)
+        body.addStretch()
+        self._appearance_timer = QTimer(self)
+        self._appearance_timer.setSingleShot(True)
+        self._appearance_timer.timeout.connect(self.appearance_changed)
+
+    def _tab(self, title):
+        scroll = QScrollArea()
+        scroll.setWidgetResizable(True)
+        content = QWidget()
+        layout = QVBoxLayout(content)
+        layout.setContentsMargins(6, 6, 6, 6)
+        layout.setSpacing(8)
+        scroll.setWidget(content)
+        self.tabs.addTab(scroll, title)
+        return layout
+
+    def changeEvent(self, event):
+        super().changeEvent(event)
+        if event.type() in (QEvent.Type.PaletteChange, QEvent.Type.StyleChange) and hasattr(self, "_appearance_timer"):
+            self._appearance_timer.start(0)
+
+    def draw_preview(self, points, regions, baseline=None, corrected=None, *, x_unit=None):
+        axes = self.axes
+        axes.clear()
+        background = self.palette().base().color().name()
+        foreground = self.palette().text().color().name()
+        self.preview.figure.set_facecolor(background)
+        axes.set_facecolor(background)
+        if points is not None:
+            axes.plot(points[:, 0], points[:, 1], label="Source", color="tab:blue", linewidth=1)
+            for lower, upper in regions:
+                axes.axvspan(lower, upper, color="tab:green", alpha=.15)
+            if baseline is not None:
+                axes.plot(points[:, 0], baseline, label="Baseline", color="tab:orange", linestyle="--")
+                axes.plot(points[:, 0], corrected, label="Corrected", color="tab:green", linewidth=1)
+            axes.legend(fontsize=8, facecolor=background, labelcolor=foreground)
+            axes.set_xlabel(f"x ({x_unit})" if x_unit else "x", color=foreground, fontsize=8)
+        axes.tick_params(colors=foreground, labelsize=8)
+        for spine in axes.spines.values():
+            spine.set_color(foreground)
+        self.preview.draw_idle()
