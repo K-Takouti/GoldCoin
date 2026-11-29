@@ -6,7 +6,7 @@ and saves work in self-contained `.goldcoin` projects. The included extensions
 provide Gaussian fitting, linear baseline correction, and Fourier amplitude spectra.
 
 The current version is `0.1.0a1`, an alpha release candidate. The Windows installer
-targets Windows 11 x64. Verify each release on its target desktop before publishing.
+targets Windows 11 x64.
 
 ## Install on Windows
 
